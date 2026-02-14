@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: #111;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #FFDAE9;
+            overflow: hidden;
+            padding: 24px;
+        }
+
+        /* Envelope stage: no modal, just envelope on pink background */
+        #envelopeStage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .envelope {
+            position: relative;
+            width: 220px;
+            height: 160px;
+            background: #f5e6d3;
+            border: 1px solid #d4c4a8;
+            border-radius: 4px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .envelope:hover:not(.opening) {
+            transform: scale(1.05);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.15);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(165deg, #e8d5c4 0%, #d4c4a8 45%, #c9b89a 100%);
+            clip-path: polygon(0 0, 50% 50%, 100% 0);
+            transform-origin: top center;
+            transition: transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .envelope-flap-outline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .envelope-flap-outline line {
+            vector-effect: non-scaling-stroke;
+        }
+
+        .envelope.opening .envelope-flap {
+            transform: rotateX(-170deg);
+        }
+
+        .envelope-heart {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            color: #c41e3a;
+            pointer-events: none;
+            z-index: 1;
+            transition: opacity 0.35s ease;
+        }
+
+        .envelope-heart.hidden {
+            opacity: 0;
+        }
+
+        .envelope-heart svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .envelope {
+                width: 300px;
+                height: 218px;
+            }
+            .envelope-heart {
+                width: 52px;
+                height: 52px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .envelope {
+                width: 340px;
+                height: 247px;
+            }
+            .envelope-heart {
+                width: 58px;
+                height: 58px;
+            }
+        }
+
+        .envelope-stage-fade-out {
+            animation: envelopeFadeOut 0.5s ease forwards;
+        }
+
+        @keyframes envelopeFadeOut {
+            to { opacity: 0; transform: scale(0.96); }
+        }
+
+        /* Листочек с игрой */
+        .game-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            z-index: 2;
+            position: relative;
+        }
+
+        .game-container.show {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .note {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            transform-origin: top center;
+            animation: noteAppear 1s ease-out forwards;
+        }
+
+        @keyframes noteAppear {
+            0% {
+                opacity: 0;
+                transform: translateY(30px) scale(0.9);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .note:before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: white;
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        }
+
+        .note h2 {
+            text-align: center;
+            color: #c41e3a;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .tic-tac-toe-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto 30px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: #f8f8f8;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            cursor: default;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .cell.heart {
+            color: #c41e3a;
+            background: #FFDAE9;
+            border-color: #ffb8d1;
+        }
+
+        .cell.cross {
+            color: #4a90e2;
+            background: #e8f2ff;
+            border-color: #b8d4ff;
+        }
+
+        .cell.empty {
+            background: #f8f8f8;
+            border-color: #e0e0e0;
+        }
+
+        .message {
+            text-align: center;
+            font-size: 24px;
+            color: #c41e3a;
+            font-weight: 600;
+            line-height: 1.4;
+            padding: 20px 0;
+            margin-top: 20px;
+            border-top: 2px dashed #ffb8d1;
+        }
+
+        .heart-icon {
+            color: #c41e3a;
+            font-size: 28px;
+            vertical-align: middle;
+            margin: 0 5px;
+        }
+
+        /* Canvas для конфетти */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Текст на фоне */
+        .background-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(49, 18, 18, 0.15); /* #312 с прозрачностью */
+            font-size: 24px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            line-height: 1.5;
+            width: 80%;
+            max-width: 600px;
+            z-index: 0;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        @media (max-width: 600px) {
+            .note {
+                padding: 30px 20px;
+            }
+            
+            .note h2 {
+                font-size: 24px;
+            }
+            
+            .tic-tac-toe-grid {
+                max-width: 250px;
+                gap: 8px;
+            }
+            
+            .cell {
+                font-size: 32px;
+            }
+            
+            .message {
+                font-size: 20px;
+            }
+            
+            .background-text {
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .tic-tac-toe-grid {
+                max-width: 200px;
+                gap: 6px;
+            }
+            
+            .cell {
+                font-size: 26px;
+            }
+            
+            .message {
+                font-size: 18px;
+            }
+            
+            .background-text {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ENVELOPE: no modal, just envelope on pink background -->
+    <div id="envelopeStage">
+        <div class="envelope" id="envelope">
+            <div class="envelope-heart" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" clip-rule="evenodd" /></svg>
+            </div>
+            <div class="envelope-flap">
+                <svg class="envelope-flap-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <line x1="0" y1="0" x2="50" y2="50" stroke="#d4c4a8" stroke-width="3" vector-effect="non-scaling-stroke" />
+                    <line x1="50" y1="50" x2="100" y2="0" stroke="#d4c4a8" stroke-width="3" vector-effect="non-scaling-stroke" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Текст на фоне -->
+    <div class="background-text" id="backgroundText"></div>
+
+    <!-- Canvas для конфетти -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Листочек с игрой -->
+    <div id="gameContainer" class="game-container">
+        <div class="note">
+            <h2>Мой самый большой выигрыш</h2>
+            <div class="tic-tac-toe-grid" id="ticTacToeGrid">
+                <!-- Ячейки будут созданы через JavaScript -->
+            </div>
+            <div class="message">
+                Это Ты! <span class="heart-icon">❤️</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const envelopeStage = document.getElementById('envelopeStage');
+        const envelope = document.getElementById('envelope');
+        const gameContainer = document.getElementById('gameContainer');
+        const ticTacToeGrid = document.getElementById('ticTacToeGrid');
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        
+        // Размеры canvas
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        // Матрица: 1 - сердечко, 2 - крестик, 0 - пусто
+        const gameMatrix = [
+            [1, 0, 0],
+            [2, 1, 0],
+            [2, 0, 1]
+        ];
+        
+        // Массив для хранения конфетти-сердечек
+        let hearts = [];
+        
+        // Цвета для сердечек
+        const heartColors = [
+            '#ff6b6b', // красный
+            '#ff8e8e', // светло-красный
+            '#ff5252', // ярко-красный
+            '#ff4081', // розовый
+            '#f06292', // светло-розовый
+            '#ec407a'  // розовый
+        ];
+        
+        // Создаем игровое поле на основе матрицы
+        function createGameBoard() {
+            ticTacToeGrid.innerHTML = '';
+            
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 3; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    const value = gameMatrix[row][col];
+                    
+                    if (value === 1) {
+                        cell.classList.add('heart');
+                        cell.innerHTML = '❤️';
+                    } else if (value === 2) {
+                        cell.classList.add('cross');
+                        cell.innerHTML = '❌';
+                    } else {
+                        cell.classList.add('empty');
+                        cell.innerHTML = '&nbsp;';
+                    }
+                    
+                    ticTacToeGrid.appendChild(cell);
+                }
+            }
+        }
+        
+        // Создаем сердечко для конфетти
+        function createHeart() {
+            return {
+                x: Math.random() * canvas.width,
+                y: -20,
+                size: Math.random() * 20 + 10,
+                speed: Math.random() * 3 + 1,
+                color: heartColors[Math.floor(Math.random() * heartColors.length)],
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.05,
+                sway: Math.random() * 2 - 1,
+                swaySpeed: Math.random() * 0.02 + 0.01
+            };
+        }
+        
+        // Инициализируем конфетти
+        function initConfetti() {
+            hearts = [];
+            for (let i = 0; i < 100; i++) {
+                hearts.push(createHeart());
+            }
+        }
+        
+        // Рисуем сердечко
+        function drawHeart(ctx, x, y, size, color, rotation) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            ctx.fillStyle = color;
+            
+            // Рисуем сердечко
+            ctx.beginPath();
+            const topCurveHeight = size * 0.3;
+            ctx.moveTo(0, size / 4);
+            
+            // Левая верхняя кривая
+            ctx.bezierCurveTo(
+                -size / 2, -size / 4,
+                -size / 2, size / 2,
+                0, size
+            );
+            
+            // Правая верхняя кривая
+            ctx.bezierCurveTo(
+                size / 2, size / 2,
+                size / 2, -size / 4,
+                0, size / 4
+            );
+            
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        // Обновляем и рисуем конфетти
+        function updateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < hearts.length; i++) {
+                const heart = hearts[i];
+                
+                // Обновляем позицию
+                heart.y += heart.speed;
+                heart.x += heart.sway;
+                heart.rotation += heart.rotationSpeed;
+                
+                // Качание из стороны в сторону
+                heart.sway = Math.sin(Date.now() * heart.swaySpeed) * 2;
+                
+                // Если сердечко упало за пределы экрана, возвращаем его наверх
+                if (heart.y > canvas.height + 50) {
+                    heart.y = -20;
+                    heart.x = Math.random() * canvas.width;
+                }
+                
+                // Рисуем сердечко
+                drawHeart(ctx, heart.x, heart.y, heart.size, heart.color, heart.rotation);
+            }
+            
+            requestAnimationFrame(updateConfetti);
+        }
+        
+        // Инициализируем игровое поле
+        createGameBoard();
+        
+        // Обработка клика по конверту
+        envelope.addEventListener('click', () => {
+            envelope.style.pointerEvents = 'none';
+            const heart = envelope.querySelector('.envelope-heart');
+            heart.classList.add('hidden');
+            
+            setTimeout(() => {
+                envelope.classList.add('opening');
+                
+                setTimeout(() => {
+                    envelopeStage.classList.add('envelope-stage-fade-out');
+                    
+                    setTimeout(() => {
+                        envelopeStage.style.display = 'none';
+                        
+                        // Показываем листочек с игрой
+                        setTimeout(() => {
+                            gameContainer.classList.add('show');
+                            
+                            // Запускаем конфетти
+                            initConfetti();
+                            updateConfetti();
+                        }, 100);
+                        
+                    }, 450);
+                }, 700);
+            }, 380);
+        });
+        
+        // Обработка изменения размера окна
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        
+        // Анализируем выигрышную комбинацию
+        function analyzeWinner() {
+            // Проверяем строки
+            for (let i = 0; i < 3; i++) {
+                if (gameMatrix[i][0] === 1 && gameMatrix[i][1] === 1 && gameMatrix[i][2] === 1) {
+                    return 'heart';
+                }
+                if (gameMatrix[i][0] === 2 && gameMatrix[i][1] === 2 && gameMatrix[i][2] === 2) {
+                    return 'cross';
+                }
+            }
+            
+            // Проверяем столбцы
+            for (let j = 0; j < 3; j++) {
+                if (gameMatrix[0][j] === 1 && gameMatrix[1][j] === 1 && gameMatrix[2][j] === 1) {
+                    return 'heart';
+                }
+                if (gameMatrix[0][j] === 2 && gameMatrix[1][j] === 2 && gameMatrix[2][j] === 2) {
+                    return 'cross';
+                }
+            }
+            
+            // Проверяем диагонали
+            if (gameMatrix[0][0] === 1 && gameMatrix[1][1] === 1 && gameMatrix[2][2] === 1) {
+                return 'heart';
+            }
+            if (gameMatrix[0][0] === 2 && gameMatrix[1][1] === 2 && gameMatrix[2][2] === 2) {
+                return 'cross';
+            }
+            
+            if (gameMatrix[0][2] === 1 && gameMatrix[1][1] === 1 && gameMatrix[2][0] === 1) {
+                return 'heart';
+            }
+            if (gameMatrix[0][2] === 2 && gameMatrix[1][1] === 2 && gameMatrix[2][0] === 2) {
+                return 'cross';
+            }
+            
+            return null;
+        }
+        
+        // Проверяем победителя при загрузке
+        setTimeout(() => {
+            const winner = analyzeWinner();
+            console.log('Победитель:', winner);
+        }, 1000);
+    </script>
+</body>
+</html>
